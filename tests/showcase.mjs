@@ -132,6 +132,16 @@ try {
     await p.mouse.move(2, 2);
     await p.evaluate(() => document.fonts.ready);
     await wait(delay);
+    // Both players may see the pitch before the socket finishes joining.
+    // Bound the wait and still reject an alert, overflow or filled password.
+    await p.waitForFunction(
+      () =>
+        !document.body.innerText.includes("Opening your space") &&
+        !document.body.innerText.includes("Reconnecting") &&
+        !document.querySelector("[role=alert]"),
+      undefined,
+      { timeout: 10000 },
+    );
     assert.ok(
       await p.evaluate(
         () =>

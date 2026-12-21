@@ -66,6 +66,13 @@ jobs:
           curl --retry 30 --retry-delay 2 --retry-connrefused --fail http://127.0.0.1:3301/api/health
           curl --retry 30 --retry-delay 2 --retry-connrefused --fail -o /dev/null http://127.0.0.1:3300
           node tests/entrypoints.mjs firefox webkit
+  deployment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Validate gateway and build deployment images
         env:
           CHATVERSE_DOMAIN: chat.example.org
