@@ -22,6 +22,8 @@ for (const channel of process.argv.length > 2
         viewport: { width, height: 800 },
         reducedMotion: "reduce",
       });
+      // Fragments share a cache key. Force a full document response for each status assertion.
+      await context.route("**/*", (route) => route.continue());
       const page = await context.newPage();
       const errors = [];
       page.on("pageerror", (e) => errors.push(e.message));
@@ -33,7 +35,7 @@ for (const channel of process.argv.length > 2
         "/account#verify",
       ]) {
         const result = await page.goto(base + path);
-        assert.ok(result?.ok(), path);
+        assert.ok(result?.ok(), [channel, path, result?.status()].join(" "));
         await page.locator("h1").first().waitFor();
         if (path.endsWith("verify"))
           await page.getByRole("heading", { name: "Verify email" }).waitFor();
