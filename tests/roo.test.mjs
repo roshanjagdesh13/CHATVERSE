@@ -249,6 +249,8 @@ test(
       const human = event(two, "state");
       assert.ok((await join(two, match)).ok);
       assert.ok(!(await human).players.some((p) => p.id === "system-roo"));
+      // Drain in-flight human match frames before observing the Roo room.
+      assert.ok((await ack(one, "conversation:leave")).ok);
       const back = event(one, "state");
       assert.ok((await join(one, id)).ok);
       assert.ok((await back).players.some((p) => p.id === "system-roo"));
