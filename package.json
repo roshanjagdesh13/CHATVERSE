@@ -1,0 +1,56 @@
+{
+  "name": "chatverse",
+  "version": "1.0.0",
+  "description": "AI-Powered Real-Time Interactive Social Messaging & Cartoon Gaming Platform",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "bootstrap": "node scripts/bootstrap.mjs",
+    "lint": "eslint packages/backend/src packages/frontend/src packages/shared/src tests scripts --config lint.config.mjs",
+    "typecheck": "tsc --noEmit -p packages/shared && tsc --noEmit -p packages/backend && tsc --noEmit -p packages/frontend",
+    "predev": "npm run build --workspace=@chatverse/shared",
+    "dev": "concurrently \"npm run dev --workspace=@chatverse/backend\" \"npm run dev --workspace=@chatverse/frontend\"",
+    "dev:backend": "npm run dev --workspace=@chatverse/backend",
+    "dev:frontend": "npm run dev --workspace=@chatverse/frontend",
+    "build": "npm run prisma:generate && npm run build --workspace=@chatverse/shared && npm run build --workspace=@chatverse/backend && npm run build --workspace=@chatverse/frontend",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "prisma:generate": "npm run prisma:generate --workspace=@chatverse/backend",
+    "prisma:migrate": "npm run prisma:migrate --workspace=@chatverse/backend",
+    "prisma:studio": "npm run prisma:studio --workspace=@chatverse/backend",
+    "setup": "node scripts/setup.mjs",
+    "start": "node scripts/local.mjs",
+    "test:browser": "node tests/browser.mjs",
+    "test:roo": "node tests/showcase.mjs --roo",
+    "showcase": "node tests/showcase.mjs",
+    "preflight": "node scripts/preflight.mjs",
+    "recovery": "node scripts/recovery.mjs",
+    "test:launch": "node tests/restart.mjs",
+    "test:encrypted": "node tests/encrypted.mjs",
+    "test:operations": "node --test tests/operations.test.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4",
+    "@typescript-eslint/parser": "^8.76.0",
+    "concurrently": "^8.2.2",
+    "eslint": "^10.17.0",
+    "playwright": "^1.55",
+    "prettier": "^3",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=24",
+    "npm": ">=9.0.0"
+  },
+  "overrides": {
+    "postcss": "^8.5.23",
+    "ws": "^8.22.3",
+    "engine.io": "^6.6.13",
+    "qs": "^6.16.1",
+    "lodash": "^4.17.24",
+    "multer": "^2.4.1",
+    "effect": "^3.22.1",
+    "deepmerge-ts": "^8"
+  }
+}

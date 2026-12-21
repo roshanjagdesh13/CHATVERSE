@@ -1,0 +1,545 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+ chatKey String?
+ recipientId String?
+  adultConfirmedAt DateTime?
+  adultReviewedUntil DateTime?
+  id            String    @id @default(uuid())
+  email         String    @unique
+  username      String    @unique
+  password      String
+  displayName   String
+  avatarUrl     String?
+  bio           String?
+  isOnline      Boolean   @default(false)
+  lastSeen      DateTime  @default(now())
+  allowInvites Boolean @default(true)
+  allowRequests Boolean @default(true)
+  allowMessages Boolean @default(true)
+  isVerified    Boolean   @default(false)
+  verificationToken String?
+  verificationExpires DateTime?
+  resetPasswordToken String?
+  resetPasswordExpires DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  sentMessages         Message[]           @relation("MessageSender")
+  conversations        ConversationMember[]
+  sentFriendRequests   FriendRequest[]     @relation("FriendRequestSender")
+  receivedFriendRequests FriendRequest[]   @relation("FriendRequestReceiver")
+  friends              Friend[]            @relation("UserFriends")
+  friendOf             Friend[]            @relation("FriendOfUser")
+  blockedUsers         BlockedUser[]       @relation("BlockingUser")
+  blockedBy            BlockedUser[]       @relation("BlockedByUser")
+  worldParticipants    WorldParticipant[]
+  gameActions          GameAction[]
+  reports              Report[]            @relation("ReportSubmitter")
+  reportedIn           Report[]            @relation("ReportedUser")
+  restrictions         AccountRestriction[]
+  appeals              Appeal[]
+  notifications        Notification[]
+  avatarCustomization  AvatarCustomization?
+  sessions             UserSession[]
+
+  @@index([email])
+  @@index([username])
+  @@index([isOnline])
+  @@map("users")
+}
+
+model Factor {
+ userId String @id
+ secret String
+ enabled Boolean @default(false)
+ counter Int @default(0)
+ recovery String?
+ issued DateTime @default(now())
+}
+
+model ReviewLog {
+ id String @id @default(uuid())
+ actor String
+ target String
+ action String
+ note String
+ createdAt DateTime @default(now())
+ @@index([target])
+}
+
+model UserSession {
+ family String @unique @default(uuid())
+ device String @default("Browser")
+ started DateTime @default(now())
+  id           String   @id @default(uuid())
+  userId       String
+  refreshToken String   @unique
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([refreshToken])
+  @@map("user_sessions")
+}
+
+model AvatarCustomization {
+  id            String   @id @default(uuid())
+  userId        String   @unique
+  skinTone      String
+  hairStyle     String
+  hairColor     String
+  clothingStyle String
+  clothingColor String
+  accessories   Json
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("avatar_customizations")
+}
+
+model Friend {
+  id        String   @id @default(uuid())
+  userId    String
+  friendId  String
+  createdAt DateTime @default(now())
+
+  user   User @relation("UserFriends", fields: [userId], references: [id], onDelete: Cascade)
+  friend User @relation("FriendOfUser", fields: [friendId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, friendId])
+  @@index([userId])
+  @@index([friendId])
+  @@map("friends")
+}
+
+model FriendRequest {
+  id         String              @id @default(uuid())
+  senderId   String
+  receiverId String
+  status     FriendRequestStatus @default(PENDING)
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  sender   User @relation("FriendRequestSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("FriendRequestReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, receiverId])
+  @@index([senderId])
+  @@index([receiverId])
+  @@index([status])
+  @@map("friend_requests")
+}
+
+enum FriendRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+}
+
+model BlockedUser {
+  id            String   @id @default(uuid())
+  userId        String
+  blockedUserId String
+  reason        String?
+  createdAt     DateTime @default(now())
+
+  user        User @relation("BlockingUser", fields: [userId], references: [id], onDelete: Cascade)
+  blockedUser User @relation("BlockedByUser", fields: [blockedUserId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, blockedUserId])
+  @@index([userId])
+  @@index([blockedUserId])
+  @@map("blocked_users")
+}
+
+model Conversation {
+ endToEnd Boolean @default(false)
+  rooOwnerId String? @unique
+  rooLevel String @default("intermediate")
+  rooMode String?
+  rooMuted Boolean @default(false)
+  rooEnded Boolean @default(false)
+  matchGame String?
+  id        String             @id @default(uuid())
+  directKey String? @unique
+  type      ConversationType
+  name      String?
+  avatarUrl String?
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  members       ConversationMember[]
+  messages      Message[]
+  worldInstance WorldInstance?
+
+  @@index([type])
+  @@map("conversations")
+}
+
+enum ConversationType {
+  DIRECT
+  GROUP
+}
+
+model ConversationMember {
+ consent Boolean @default(false)
+  id             String              @id @default(uuid())
+  conversationId String
+  userId         String
+  role           ConversationRole    @default(MEMBER)
+  status String @default("ACTIVE")
+  invitedBy String?
+  @@index([userId,status])
+  unreadCount    Int                 @default(0)
+  lastReadAt     DateTime?
+  joinedAt       DateTime            @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([conversationId])
+  @@index([userId])
+  @@map("conversation_members")
+}
+
+enum ConversationRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+model VaultCheck {
+  id Int @id
+  proof String
+}
+
+model Message {
+ endToEnd Boolean @default(false)
+  id             String        @id @default(uuid())
+  conversationId String
+  senderId       String
+  content        String
+  type           MessageType   @default(TEXT)
+  clientId String?
+  @@unique([senderId,clientId])
+  replyToId      String?
+  isEdited       Boolean       @default(false)
+  isDeleted      Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  conversation Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User                @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  replyTo      Message?            @relation("MessageReplies", fields: [replyToId], references: [id])
+  replies      Message[]           @relation("MessageReplies")
+  attachments  MessageAttachment[]
+  reactions    MessageReaction[]
+
+  sealed Boolean @default(false)
+  @@index([sealed, isDeleted])
+  @@index([conversationId, createdAt, id])
+  @@index([senderId])
+  @@index([createdAt])
+  @@map("messages")
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  VIDEO
+  AUDIO
+  FILE
+  SYSTEM
+}
+
+model MessageAttachment {
+  id        String   @id @default(uuid())
+  messageId String
+  url       String
+  type      String
+  name      String
+  size      Int
+  createdAt DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
+  @@map("message_attachments")
+}
+
+model MessageReaction {
+  id        String   @id @default(uuid())
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId, emoji])
+  @@index([messageId])
+  @@map("message_reactions")
+}
+
+model World {
+  id              String          @id @default(uuid())
+  name            String
+  type            WorldType
+  description     String
+  thumbnailUrl    String?
+  environment     EnvironmentType
+  maxParticipants Int             @default(10)
+  isPublic        Boolean         @default(true)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  instances WorldInstance[]
+
+  @@index([type])
+  @@index([environment])
+  @@index([isPublic])
+  @@map("worlds")
+}
+
+enum WorldType {
+  CONVERSATION
+  GAME
+  SOCIAL
+  CUSTOM
+}
+
+enum EnvironmentType {
+  HOUSE
+  SCHOOL
+  FOOTBALL_STADIUM
+  CINEMA
+  AIRPORT
+  AIRPLANE
+  CRUISE_SHIP
+  BEACH
+  WATER_PARK
+  RESTAURANT
+  SHOPPING_MALL
+  OFFICE
+  GARDEN
+  CITY_STREET
+  GAMING_ARENA
+  DEFAULT
+}
+
+model WorldInstance {
+  id             String        @id @default(uuid())
+  worldId        String
+  conversationId String?       @unique
+  environment    EnvironmentType
+  state          Json?
+  isActive       Boolean       @default(true)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  world        World                 @relation(fields: [worldId], references: [id])
+  conversation Conversation?         @relation(fields: [conversationId], references: [id])
+  participants WorldParticipant[]
+  gameActions  GameAction[]
+
+  @@index([worldId])
+  @@index([conversationId])
+  @@index([isActive])
+  @@map("world_instances")
+}
+
+model WorldParticipant {
+  id              String   @id @default(uuid())
+  worldInstanceId String
+  userId          String
+  position        Json
+  rotation        Json
+  avatarState     Json
+  isHost          Boolean  @default(false)
+  joinedAt        DateTime @default(now())
+  leftAt          DateTime?
+
+  worldInstance WorldInstance @relation(fields: [worldInstanceId], references: [id], onDelete: Cascade)
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([worldInstanceId, userId])
+  @@index([worldInstanceId])
+  @@index([userId])
+  @@map("world_participants")
+}
+
+model GameAction {
+  id              String   @id @default(uuid())
+  worldInstanceId String
+  userId          String
+  actionType      String
+  parameters      Json
+  createdAt       DateTime @default(now())
+
+  worldInstance WorldInstance @relation(fields: [worldInstanceId], references: [id], onDelete: Cascade)
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([worldInstanceId])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("game_actions")
+}
+
+model Report {
+  id                  String            @id @default(uuid())
+  reporterId          String
+  reportedUserId      String?
+  reportedContentId   String?
+  reportedContentType ReportContentType
+  reason              ReportReason
+  description         String?
+  status              ReportStatus      @default(PENDING)
+  reviewerId          String?
+  reviewNotes         String?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  resolvedAt          DateTime?
+
+  reporter     User @relation("ReportSubmitter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reportedUser User? @relation("ReportedUser", fields: [reportedUserId], references: [id])
+
+  @@index([reporterId])
+  @@index([reportedUserId])
+  @@index([status])
+  @@map("reports")
+}
+
+enum ReportContentType {
+  USER
+  MESSAGE
+  IMAGE
+  VIDEO
+  PROFILE
+  BEHAVIOR
+}
+
+enum ReportReason {
+  HARASSMENT
+  HATE_SPEECH
+  SEXUAL_CONTENT
+  VIOLENCE
+  SPAM
+  IMPERSONATION
+  ILLEGAL_ACTIVITY
+  CHILD_SAFETY
+  OTHER
+}
+
+enum ReportStatus {
+  PENDING
+  UNDER_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+model AccountRestriction {
+  id              String           @id @default(uuid())
+  userId          String
+  restrictionType RestrictionType
+  reason          String
+  severity        ModerationSeverity
+  expiresAt       DateTime?
+  isPermanent     Boolean          @default(false)
+  issuedBy        String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appeals Appeal[]
+
+  @@index([userId])
+  @@index([restrictionType])
+  @@index([expiresAt])
+  @@map("account_restrictions")
+}
+
+enum RestrictionType {
+  WARNING
+  MESSAGE_RESTRICTION
+  WORLD_ACCESS_RESTRICTION
+  TEMPORARY_SUSPENSION
+  PERMANENT_SUSPENSION
+}
+
+enum ModerationSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+model Appeal {
+  id            String       @id @default(uuid())
+  userId        String
+  restrictionId String
+  reason        String
+  status        AppealStatus @default(PENDING)
+  reviewerId    String?
+  reviewNotes   String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  resolvedAt    DateTime?
+
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restriction AccountRestriction @relation(fields: [restrictionId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([restrictionId])
+  @@index([status])
+  @@map("appeals")
+}
+
+enum AppealStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  DENIED
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  type      NotificationType
+  title     String
+  message   String
+  data      Json?
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId,createdAt])
+  @@index([isRead])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+enum NotificationType {
+  FRIEND_REQUEST
+  FRIEND_ACCEPTED
+  MESSAGE
+  WORLD_INVITATION
+  MODERATION_WARNING
+  SYSTEM
+}

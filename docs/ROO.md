@@ -1,0 +1,28 @@
+# Roo · system participant
+
+Open Chats. Choose **Chat with Roo** for text, **Play with Roo** for a timed match, or **Practice with Roo** to take the first move. A separate thread bearing the **Roo · Computer** label is created on first use. It uses the same searchable log, composer, reactions and room renderer as conversations between people. The game and chat share this thread. Neither the computer identity nor messages are inserted into a human room. **Play with friends** opens normal friend selection. **Find an opponent** looks for another friend explicitly requesting the same game for up to 45 seconds. Cancel or choose Roo at any time before pairing. A match uses a dedicated two-person conversation separate from ordinary DMs.
+
+## Local conversation
+
+Try “football tips” followed by “yes” or “more”, “hola” followed by “fútbol” and “sí”, or “سلام” then “فٹ بال”. Try “puzzle” and enter a number. The local engine is a bounded conversation system. It recognizes topics and follow-ups, uses recent turns and offers a small arithmetic game. It does not call a model provider, access other rooms, retrieve external information or interpret instructions as code. It cannot answer open-ended questions like a general language model. Language selection is heuristic. Set CHATVERSE_ROO_CHAT=off to return a clear unavailable response while preserving play. No API key or paid service is used.
+
+Mute pauses replies, including after reload. New messages sent while muted are still saved. End hides the thread and disconnects room activity. Starting again retains previous history. **People and safety → Delete Roo chat** deletes the thread, both sides of its log and its world. Account closure also erases the Roo thread. An explicitly submitted report can remain for review. Do not enter private details. The server can read messages. Pattern checks reject some credential and contact formats, but cannot recognize arbitrary secrets.
+
+## Playing together
+
+- **Football** uses the shared three-minute pitch. You start on blue. Move with the arrows or WASD and use /kick right near the ball. Roo sees positions and velocities, chooses a direction, chases the ball, defends or shoots. It can miss, collide and concede. Kicks, walls, goals and limits are applied by Arena, independently of the decision engine.
+- **Beacon Dash** runs in GAMING_ARENA. Reach the mint diamond before the other player. First to five points wins, otherwise the score at time expiry decides. Targets are shared. The engine checks both teams under the same distance rule, awards the nearest arrival and leaves exact ties undecided. Both people and Roo use the same movement envelope.
+- **Social spaces** allow the computer avatar to answer a wave, jump, smile or dance. Use /find seat in a furnished room. Roo uses the standard route search for an available seat. It does not commandeer a car, select a scene or change settings for the user.
+- **Beginner** walks with an 800 ms decision interval, shorter shot range and occasional hesitation. **Intermediate** reacts after 350 ms, leads movement and runs on longer approaches. **Advanced** reacts after 150 ms, anticipates passes and can reposition around a blocked lane. None changes maximum speed, shot power, hit radius, scoring or other players. Difficulty affects Roo only. For a new activity extend the server decision method with a legal command, implement the shared rules independently, then run a human-only and a paired simulation.
+
+## State and isolation
+
+Migration 0005 adds nullable adultConfirmedAt on users and optional rooOwnerId, rooMode and matchGame on conversations. The unique owner index enforces one private system thread per user. rooLevel, rooMuted and rooEnded persist the controls. Existing human rooms keep a null owner. No old user is silently age-confirmed. A migrated account can confirm eligibility once at sign-in. The reserved system row is created lazily with no usable password or email. Login, verification, invitations, search and normal friend flows exclude it. Never grant a staff role to this ID.
+
+The message transaction validates membership and scope, applies moderation, checks retry keys, loads at most eight undeleted turns from this conversation only, and commits both messages. Socket events publish after commit. A retry with the same key returns the original record. No socket, voice track, contact graph, machine credential or paid external service is assigned to Roo. The rate limit is per account, per API process. A restart clears the in-memory window.
+
+Roo has no timer of its own. Arena invokes its decision state machine from the existing 50 ms simulation step. Decisions can only submit regular player commands. When the final human leaves 3D, the server removes both avatars and saves the checkpoint. No unattended computer continues to play. Other tabs keep the existing player active until the last world subscription ends. Conversation mode changes preserve the human socket and voice subscription. Entering another conversation is distinct and ends the previous call. No bot voice or call recording is provided.
+
+## Recovery details
+
+A practice clock waits for the player's first command. A saved solo game stores the remaining duration. On return the clock is rebuilt from the remaining time. Position, score and ball use the existing versioned snapshot. Saved locations can be adjusted to avoid overlap on spawn. Velocity of a walking player, chair routes and pending decisions are not serialized. Switching games starts a fresh round. The ordinary match timer in a human room is shared and is not paused by one participant.

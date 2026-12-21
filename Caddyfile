@@ -1,0 +1,16 @@
+{$CHATVERSE_DOMAIN} {
+  header {
+    Strict-Transport-Security "max-age=31536000"
+    -Server
+  }
+  handle /internal/* {
+    respond 404
+  }
+  @backend path /api/* /socket.io/*
+  handle @backend {
+    reverse_proxy api:3301
+  }
+  handle {
+    reverse_proxy web:3300
+  }
+}

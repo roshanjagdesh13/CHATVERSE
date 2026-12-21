@@ -1,0 +1,57 @@
+services:
+  api:
+    build:
+      context: .
+      target: api
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    security_opt: ["no-new-privileges:true"]
+    volumes: ["chatverse:/data"]
+    environment:
+      CHATVERSE_PUBLIC: "1"
+      CORS_ORIGIN: https://${CHATVERSE_DOMAIN:?Set CHATVERSE_DOMAIN}
+      MAIL_ENABLED: "true"
+      JWT_SECRET: ${JWT_SECRET:-}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-}
+      CHATVERSE_MFA_KEY: ${CHATVERSE_MFA_KEY:-}
+      CHATVERSE_MESSAGE_KEY: ${CHATVERSE_MESSAGE_KEY:-}
+      CHATVERSE_REVIEWERS: ${CHATVERSE_REVIEWERS:-}
+      CHATVERSE_SUPPORT: ${CHATVERSE_SUPPORT:-}
+      CHATVERSE_METRICS_TOKEN: ${CHATVERSE_METRICS_TOKEN:-}
+      TURN_SECRET: ${TURN_SECRET:-}
+      TURN_URL: ${TURN_URL:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      CHATVERSE_ROO_CHAT: ${CHATVERSE_ROO_CHAT:-}
+  web:
+    build:
+      context: .
+      target: web
+      args:
+        NEXT_PUBLIC_API_URL: https://${CHATVERSE_DOMAIN}/api
+        NEXT_PUBLIC_WS_URL: https://${CHATVERSE_DOMAIN}
+    init: true
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      api:
+        condition: service_healthy
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      CHATVERSE_DOMAIN: ${CHATVERSE_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - config:/config
+    depends_on: [web]
+volumes:
+  chatverse:
+  certificates:
+  config:

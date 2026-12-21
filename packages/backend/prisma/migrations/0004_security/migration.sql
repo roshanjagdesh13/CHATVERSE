@@ -1,0 +1,10 @@
+ALTER TABLE user_sessions ADD COLUMN family TEXT NOT NULL DEFAULT '';
+ALTER TABLE user_sessions ADD COLUMN started DATETIME NOT NULL DEFAULT 0;
+ALTER TABLE user_sessions ADD COLUMN device TEXT NOT NULL DEFAULT 'Browser';
+UPDATE user_sessions SET family=lower(hex(randomblob(16))), started=createdAt;
+CREATE UNIQUE INDEX user_sessions_family_key ON user_sessions(family);
+CREATE TABLE Factor(userId TEXT PRIMARY KEY NOT NULL REFERENCES users(id) ON DELETE CASCADE, secret TEXT NOT NULL, enabled BOOLEAN NOT NULL DEFAULT false, counter INTEGER NOT NULL DEFAULT 0, recovery TEXT, issued DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE ReviewLog(id TEXT PRIMARY KEY NOT NULL,actor TEXT NOT NULL,target TEXT NOT NULL,action TEXT NOT NULL,note TEXT NOT NULL,createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX ReviewLog_target_idx ON ReviewLog(target);
+CREATE TRIGGER protectReview BEFORE UPDATE ON ReviewLog BEGIN SELECT RAISE(ABORT,'Immutable record'); END;
+CREATE TRIGGER retainReview BEFORE DELETE ON ReviewLog BEGIN SELECT RAISE(ABORT,'Immutable record'); END;

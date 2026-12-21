@@ -1,0 +1,31 @@
+import parser from "@typescript-eslint/parser";
+export default [
+  {
+    files: ["**/*.{ts,tsx,mjs,js}"],
+    languageOptions: { parser, parserOptions: { ecmaFeatures: { jsx: true } } },
+    rules: {
+      "no-debugger": "error",
+      "no-eval": "error",
+      "no-implied-eval": "error",
+      "no-new-func": "error",
+      "no-unsafe-finally": "error",
+      "no-duplicate-case": "error",
+      "no-unreachable": "error",
+      "no-self-assign": "error",
+      "no-async-promise-executor": "error",
+      "no-constant-binary-expression": "error",
+      "no-fallthrough": "error",
+      "no-cond-assign": "error",
+      "no-dupe-else-if": "error",
+      "no-invalid-regexp": "error",
+      "no-unsafe-negation": "error",
+      "use-isnan": "error",
+      "valid-typeof": "error",
+      "no-empty-pattern": "error",
+      "no-loss-of-precision": "error",
+      "no-sparse-arrays": "error",
+      "no-prototype-builtins": "error",
+      "no-throw-literal": "error",
+    },
+  },
+];

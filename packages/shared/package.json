@@ -1,0 +1,15 @@
+{
+  "name": "@chatverse/shared",
+  "version": "1.0.0",
+  "description": "Shared types, constants, and utilities for CHATVERSE",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.6",
+    "typescript": "^5.3.3"
+  }
+}
