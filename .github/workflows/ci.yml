@@ -73,3 +73,24 @@ jobs:
           docker compose config --quiet
           docker compose run --no-deps --rm gateway caddy validate --config /etc/caddy/Caddyfile
           docker compose build api web
+          docker build --target railway -t chatverse-host .
+          docker run --rm -e PORT=8080 -e DOMAIN=example.org --entrypoint caddy chatverse-host validate --config /app/scripts/railway.Caddyfile --adapter caddyfile
+          docker run --rm --entrypoint sh chatverse-host -ec 'test ! -e packages/backend/.env && test ! -e packages/backend/prisma/dev.db && node --check scripts/railway.mjs'
+          for k in JWT_SECRET JWT_REFRESH_SECRET CHATVERSE_MFA_KEY CHATVERSE_MESSAGE_KEY CHATVERSE_METRICS_TOKEN TURN_SECRET BREVO_API_KEY; do
+            export "$k=$(openssl rand -hex 32)"
+          done
+          docker run -d --name cv-smoke -p 127.0.0.1:9080:8080 -v cv-ci:/data \
+            -e JWT_SECRET -e JWT_REFRESH_SECRET -e CHATVERSE_MFA_KEY -e CHATVERSE_MESSAGE_KEY -e CHATVERSE_METRICS_TOKEN -e TURN_SECRET -e BREVO_API_KEY \
+            -e RAILWAY_PUBLIC_DOMAIN=chat.example.org -e RAILWAY_VOLUME_MOUNT_PATH=/data -e TURN_URL=turns:relay.example.org:5349 \
+            -e CHATVERSE_SUPPORT=review@example.org -e EMAIL_FROM=mail@example.org -e CHATVERSE_REVIEWERS=reviewer-one,reviewer-two,reviewer-three chatverse-host
+          trap 'docker logs cv-smoke; docker rm -f cv-smoke; docker volume rm cv-ci' EXIT
+          for pass in 1 2; do
+            curl --fail --retry 30 --retry-all-errors --retry-delay 2 -H 'Host: chat.example.org' http://127.0.0.1:9080/api/health
+            curl --fail -H 'Host: chat.example.org' http://127.0.0.1:9080/login -o /dev/null
+            test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: chat.example.org' http://127.0.0.1:9080/internal/metrics)" = 404
+            if [ "$pass" = 1 ]; then
+              curl -fsS -H 'Host: chat.example.org' -H 'Content-Type: application/json' -d "{\"username\":\"testuser\",\"displayName\":\"Tester\",\"adult\":true,\"email\":\"tester@example.org\",\"password\":\"$(openssl rand -hex 24)\"}" http://127.0.0.1:9080/api/auth/register -o /dev/null
+              docker restart cv-smoke
+            fi
+          done
+          docker exec cv-smoke node -e "const db=new(require('node:sqlite').DatabaseSync)('/data/chatverse.db',{readOnly:true});if(db.prepare('select count(*) n from users where username=?').get('testuser').n!==1)process.exit(1)"

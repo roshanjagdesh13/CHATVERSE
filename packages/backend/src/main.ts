@@ -28,6 +28,7 @@ async function bootstrap() {
     throw Error("Configure independent JWT secrets");
   if (
     process.env.MAIL_ENABLED === "true" &&
+    !process.env.BREVO_API_KEY &&
     ["SMTP_HOST", "SMTP_USER", "SMTP_PASS", "EMAIL_FROM"].some(
       (k) => !process.env[k],
     )

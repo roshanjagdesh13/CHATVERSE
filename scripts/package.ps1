@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$entries = @('START_CHATVERSE.cmd','START_CHATVERSE.ps1','Dockerfile','Caddyfile','.dockerignore','compose.yaml','package.json','package-lock.json','.gitignore','.github/workflows/ci.yml','packages/backend/.env.example','packages/frontend/next.config.js','packages/frontend/tailwind.config.ts','packages/frontend/postcss.config.js')
+$entries = @('START_CHATVERSE.cmd','START_CHATVERSE.ps1','Dockerfile','Caddyfile','railway.json','scripts/railway.Caddyfile','.dockerignore','compose.yaml','package.json','package-lock.json','.gitignore','.github/workflows/ci.yml','packages/backend/.env.example','packages/frontend/next.config.js','packages/frontend/tailwind.config.ts','packages/frontend/postcss.config.js')
 $entries += @('README.md','REQUIREMENTS_MATRIX.md','CHANGELOG.md','CONTRIBUTING.md','SECURITY.md','lint.config.mjs','packages/frontend/.env.example','start.sh')
 $entries += Get-ChildItem -LiteralPath (Join-Path $root 'docs') -File -Filter '*.md' | ForEach-Object { 'docs/' + $_.Name }
 foreach ($project in 'frontend','backend','shared') {

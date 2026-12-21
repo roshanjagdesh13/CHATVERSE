@@ -26,17 +26,26 @@ if (process.argv.includes("--live")) {
   } finally {
     await db.$disconnect();
   }
-  await nodemailer
-    .createTransport({
-      host: e.SMTP_HOST,
-      port: Number(e.SMTP_PORT),
-      secure: e.SMTP_PORT === "465",
-      requireTLS: true,
-      auth: { user: e.SMTP_USER, pass: e.SMTP_PASS },
-      connectionTimeout: 8000,
-      socketTimeout: 12000,
-    })
-    .verify();
+  if (e.BREVO_API_KEY) {
+    const check = await fetch("https://api.brevo.com/v3/account", {
+      headers: { "api-key": e.BREVO_API_KEY },
+      redirect: "error",
+      signal: AbortSignal.timeout(8000),
+    });
+    await check.body?.cancel();
+    if (!check.ok) throw Error("HTTPS mail authentication failed");
+  } else
+    await nodemailer
+      .createTransport({
+        host: e.SMTP_HOST,
+        port: Number(e.SMTP_PORT),
+        secure: e.SMTP_PORT === "465",
+        requireTLS: true,
+        auth: { user: e.SMTP_USER, pass: e.SMTP_PASS },
+        connectionTimeout: 8000,
+        socketTimeout: 12000,
+      })
+      .verify();
   const [host, port] = e.TURN_URL.slice(6).split("?")[0].split(":");
   const socket = tls.connect({
     host,
@@ -56,6 +65,6 @@ if (process.argv.includes("--live")) {
   if (!response.ok || (await response.json()).status !== "ok")
     throw Error("Public health check failed");
   console.log(
-    "Reviewer, SMTP authentication, relay TLS and HTTPS probes passed. Still test delivery and a relayed call.",
+    "Reviewer, mail authentication, relay TLS and HTTPS probes passed. Still test delivery and a relayed call.",
   );
 }

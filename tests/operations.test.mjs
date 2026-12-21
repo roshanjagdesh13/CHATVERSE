@@ -30,6 +30,7 @@ const profile = {
   CHATVERSE_REVIEWERS: [randomUUID(), randomUUID(), randomUUID()].join(","),
   CHATVERSE_SUPPORT: "staff@example.org",
   MAIL_ENABLED: "true",
+  BREVO_API_KEY: "",
   SMTP_HOST: "mail.invalid",
   SMTP_USER: "test",
   SMTP_PASS: key(),
@@ -62,6 +63,10 @@ function temp(t) {
 }
 test("Public startup rejects incomplete deployments and limits expire", () => {
   cli(profile, "preflight");
+  cli(
+    { ...profile, SMTP_HOST: "", SMTP_PASS: "", BREVO_API_KEY: key() },
+    "preflight",
+  );
   for (const field of [
     "CHATVERSE_MFA_KEY",
     "CHATVERSE_REVIEWERS",

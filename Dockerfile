@@ -8,8 +8,8 @@ COPY packages/shared/package.json packages/shared/
 RUN npm ci --ignore-scripts
 COPY packages packages
 COPY scripts scripts
-ARG NEXT_PUBLIC_API_URL=http://127.0.0.1:3301/api
-ARG NEXT_PUBLIC_WS_URL=http://127.0.0.1:3301
+ARG NEXT_PUBLIC_API_URL=/api
+ARG NEXT_PUBLIC_WS_URL=/
 ENV NEXT_TELEMETRY_DISABLED=1 DATABASE_URL=file:/data/chatverse.db
 RUN npm run build && mkdir -p /data && chown node:node /data
 ENV NODE_ENV=production
@@ -24,3 +24,11 @@ RUN chown -R node:node packages/frontend/.next
 USER node
 EXPOSE 3300
 CMD ["node","node_modules/next/dist/bin/next","start","packages/frontend","-H","0.0.0.0","-p","3300"]
+
+FROM caddy:2-alpine AS gateway
+FROM web AS railway
+USER root
+COPY --from=gateway /usr/bin/caddy /usr/local/bin/caddy
+ENV PORT=8080
+EXPOSE 8080
+CMD ["sh","-ec","test \"$RAILWAY_VOLUME_MOUNT_PATH\" = /data && chown node:node /data && exec node scripts/railway.mjs"]

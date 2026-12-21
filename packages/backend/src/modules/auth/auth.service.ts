@@ -596,7 +596,7 @@ export class AuthService {
       auth: { user: SMTP_USER, pass: SMTP_PASS },
     });
     try {
-      await smtp.sendMail({
+      const mail = {
         from: EMAIL_FROM,
         to: { address: email, name: "" },
         subject: verify
@@ -609,7 +609,26 @@ export class AuthService {
           "\n" +
           token +
           "\nIf you did not request this, ignore this email.",
-      });
+      };
+      if (process.env.BREVO_API_KEY) {
+        const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+          method: "POST",
+          headers: {
+            "api-key": process.env.BREVO_API_KEY,
+            "content-type": "application/json",
+          },
+          redirect: "error",
+          signal: AbortSignal.timeout(9000),
+          body: JSON.stringify({
+            sender: { email: EMAIL_FROM },
+            to: [{ email }],
+            subject: mail.subject,
+            textContent: mail.text,
+          }),
+        });
+        if (!response.ok || !(await response.json()).messageId)
+          throw Error("Delivery failed");
+      } else await smtp.sendMail(mail);
     } catch {
       if (verify)
         await this.prisma.user.updateMany({

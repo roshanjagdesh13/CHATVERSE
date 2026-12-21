@@ -16,6 +16,7 @@
 !packages/backend/prisma/migrations/**
 !scripts/
 !scripts/*.mjs
+!scripts/railway.Caddyfile
 **/.env*
 **/node_modules
 **/*.db*

@@ -65,12 +65,14 @@ export function validateDeployment(env = process.env) {
     env.MAIL_ENABLED !== "true" ||
     !env.TURN_URL ||
     !env.EMAIL_FROM?.includes("@") ||
-    !env.SMTP_HOST ||
-    !env.SMTP_USER ||
-    !env.SMTP_PASS ||
-    !/^\d+$/.test(env.SMTP_PORT || "") ||
-    Number(env.SMTP_PORT) < 1 ||
-    Number(env.SMTP_PORT) > 65535
+    (env.BREVO_API_KEY
+      ? env.BREVO_API_KEY.trim().length < 20
+      : !env.SMTP_HOST ||
+        !env.SMTP_USER ||
+        !env.SMTP_PASS ||
+        !/^\d+$/.test(env.SMTP_PORT || "") ||
+        Number(env.SMTP_PORT) < 1 ||
+        Number(env.SMTP_PORT) > 65535)
   )
     throw Error("Configure TLS email and relay delivery");
   const ids = new Set(

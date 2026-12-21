@@ -8,6 +8,7 @@ const nodemailer = createRequire(
     import.meta.url,
   ),
 )("nodemailer");
+delete process.env.BREVO_API_KEY;
 process.env.SMTP_HOST = "127.0.0.1";
 process.env.SMTP_PORT = "1";
 process.env.EMAIL_FROM = "chatverse@example.org";
@@ -84,4 +85,33 @@ test("recovery messages use short-lived digests, require TLS and invalidate fail
     assert.equal(stored[key], null);
     assert.equal(stored[expiry], null);
   }
+  process.env.BREVO_API_KEY = crypto.randomUUID();
+  t.after(() => {
+    delete process.env.BREVO_API_KEY;
+  });
+  let delivered;
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(url, "https://api.brevo.com/v3/smtp/email");
+    assert.equal(options.redirect, "error");
+    assert.equal(options.headers["api-key"], process.env.BREVO_API_KEY);
+    delivered = JSON.parse(options.body);
+    return Response.json(fail ? {} : { messageId: "test" }, {
+      status: fail ? 429 : 201,
+    });
+  });
+  fail = false;
+  await auth.sendCode("person@example.org", true);
+  assert.equal(delivered.to[0].email, "person@example.org");
+  assert.equal(
+    createHash("sha256")
+      .update(delivered.textContent.split("\n")[1])
+      .digest("hex"),
+    stored.verificationToken,
+  );
+  fail = true;
+  await assert.rejects(
+    auth.sendCode("person@example.org", true),
+    /Could not send email/,
+  );
+  assert.equal(stored.verificationToken, null);
 });
