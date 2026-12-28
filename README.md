@@ -1,8 +1,7 @@
 # ChatVerse
 
-**Private conversations, shared 3D worlds and a computer opponent for when friends are offline.**
-
-ChatVerse is a full-stack communication app for adults. Start with text, join a shared scene when you want to play and return to chat without having to end a voice call. A text-first setting keeps the canvas off quieter devices. The project runs locally with no paid service, model key or pre-existing account.
+**15 interactive 3D scenes**<br>
+A locally hosted multiplayer app for adults with WebRTC voice calls, synchronized movement and shared scores. Calls stay connected when players return to text chat.
 
 [Quick start](#quick-start) · [Encryption](docs/ENCRYPTION.md) · [Verification](#verification) · [Operations](docs/DEPLOYMENT.md) · [Release limits](REQUIREMENTS_MATRIX.md)
 
