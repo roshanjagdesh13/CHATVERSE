@@ -144,3 +144,60 @@ test("Practice clock and solo checkpoints do not run while waiting or away", () 
   loaded.enableRoo("beginner", false, later);
   assert.ok(loaded.end >= later + 59000 && loaded.end <= later + 60000);
 });
+
+test("Roo's mirrored seating waits for a human's intersecting reserved route", () => {
+  // These legal positions reproduced the browser's missing stand control:
+  // Roo's immediate opposite-direction route collided with the human's path.
+  for (const [human, computer] of [
+    [[-4, 0], [-6, 0]],
+    [[-2, -2], [-6, 0]],
+    [[0, -2], [2, 0]],
+    [[4, 0], [6, 0]],
+  ]) {
+    const { arena: a, now } = paired("HOUSE", "advanced", true);
+    const h = a.players.get("human");
+    const r = a.players.get(ROO);
+    [h.x, h.z] = human;
+    [r.x, r.z] = computer;
+    a.command("human", "find seat", now + 100);
+    let heardSeated = false;
+    for (let i = 0; i < 240; i++) {
+      a.step(now + 150 + i * 50);
+      assert.ok(Math.hypot(h.x - r.x, h.z - r.z) >= 0.78, "avatars must never collide");
+      if (!heardSeated) {
+        assert.deepEqual([r.x, r.z], computer, "Roo must wait for the reserved human path");
+        if (h.seated) heardSeated = true;
+      }
+      if (h.seated && r.seated) break;
+    }
+    assert.ok(h.seated, "human must reach an actual seat");
+    assert.ok(r.seated, "Roo must still join using ordinary navigation");
+  }
+});
+
+test("A new human seat request safely yields an already moving Roo route", () => {
+  const { arena: a, now } = paired("HOUSE", "advanced", true);
+  const h = a.players.get("human"),
+    r = a.players.get(ROO);
+  [h.x, h.z] = [-4, 0];
+  [r.x, r.z] = [-6, 0];
+  // Start the human session without enqueuing another mirrored gesture.
+  a.command("human", "toggle lamp", now + 100);
+  a.command(ROO, "find seat", now + 101);
+  a.step(now + 150);
+  assert.equal(r.pose, "walk");
+  assert.equal(r.seated, undefined);
+  const computerAt = [r.x, r.z];
+  a.command("human", "find seat", now + 160);
+  let humanSeated = false;
+  for (let i = 0; i < 240; i++) {
+    a.step(now + 210 + i * 50);
+    assert.ok(Math.hypot(h.x - r.x, h.z - r.z) >= 0.78);
+    if (!humanSeated) {
+      assert.deepEqual([r.x, r.z], computerAt, "Roo must yield without teleporting");
+      if (h.seated) humanSeated = true;
+    }
+    if (h.seated && r.seated) break;
+  }
+  assert.ok(h.seated && r.seated, "both must reach distinct seats");
+});

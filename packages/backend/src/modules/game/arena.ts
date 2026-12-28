@@ -316,13 +316,26 @@ export class Arena {
       const seats = this.objects.filter(
         (o) =>
           o.kind === "seat" &&
-          ![...this.routes.values()].some((r) => r.seat === o) &&
+          ![...this.routes.entries()].some(
+            ([owner, r]) => r.seat === o && !(this.cpu && id !== ROO && owner === ROO),
+          ) &&
           ![...this.players.values()].some(
             (q) => q.id !== id && Math.hypot(q.x - o.x, q.z - o.z) < 0.8,
           ),
       );
       const route = routeToSeat(p, seats, (x, z) => this.free(x, z, id));
       check(route, "No reachable empty seats");
+      // If Roo is already walking to a seat, a newly accepted human request
+      // takes priority. Release only the computer's earlier reservation and
+      // leave Roo where it actually is; its queued mimic will replan later.
+      if (this.cpu && id !== ROO && this.routes.delete(ROO)) {
+        const computer = this.players.get(ROO);
+        if (computer) {
+          computer.pose = "stand";
+          computer.poseEnd = 0;
+          computer.until = 0;
+        }
+      }
       this.routes.set(id, route);
       p.until = 0;
       p.pose = "walk";
@@ -466,7 +479,18 @@ export class Arena {
     let dirty = false;
     if (this.cpu && this.waiting) return false;
     if (this.cpu && !this.waiting) {
-      const command = this.cpu.decide(this, now);
+      // The computer mirrors social gestures, including automatic seating.
+      // Wait for a human's reserved seat route to finish before consuming the
+      // mirrored gesture: two moving avatars can otherwise block each other's
+      // routes and silently cancel both. Competitive game decisions remain
+      // unchanged and normal collision checks still apply to every step.
+      const humanSeatInProgress =
+        this.environment !== "FOOTBALL_STADIUM" &&
+        this.environment !== "GAMING_ARENA" &&
+        [...this.routes.keys()].some((id) => id !== ROO);
+      const command = humanSeatInProgress
+        ? undefined
+        : this.cpu.decide(this, now);
       if (command) {
         try {
           this.command(ROO, command, now);
